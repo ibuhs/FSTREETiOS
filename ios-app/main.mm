@@ -1,3 +1,4 @@
+#import "background_shaders.h"
 #import <Foundation/Foundation.h>
 
 #include <chrono>
@@ -14,6 +15,7 @@
 #include "fifastreet_init.h"
 #include "game_overlay.h"
 #include "game_settings.h"
+#include "../renderer_options.h"
 
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_main.h>
@@ -22,7 +24,9 @@ namespace {
 
 class FifastreetApp final : public rex::app::TitleApp {
  public:
-  FifastreetApp() : TitleApp("fifastreet", kPPCImageConfig) {}
+  FifastreetApp() : TitleApp("fifastreet", kPPCImageConfig) {
+    fifastreet::ConfigureShaders(background_shaders::Enabled(fifastreet::kBackgroundByDefault));
+  }
 };
 
 // The direct Metal driver when the app bundles it, otherwise Vulkan on MoltenVK. Setting
@@ -69,17 +73,6 @@ int main(int argc, char** argv) {
     AppendGraphicsPreferences(settings);
     for (int i = 1; i < argc; ++i) {
       settings.emplace_back(argv[i]);
-    }
-    // With asynchronous compilation, a draw whose pixel shader is still building goes through a
-    // vertex-only placeholder that writes no colour. The crowd's first draws in a match did, and
-    // the crowd stayed magenta for the whole match until the shaders were cached. Compiling at
-    // first use instead draws it correctly the first time.
-    {
-      std::string options = "--async_shader_compilation=false";
-      if (const char* given = std::getenv("REX_METAL_OPTIONS"); given && *given) {
-        options += std::string(" ") + given;
-      }
-      setenv("REX_METAL_OPTIONS", options.c_str(), 1);
     }
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     FifastreetApp game;
